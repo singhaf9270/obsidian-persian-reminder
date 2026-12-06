@@ -1045,6 +1045,55 @@
   background: linear-gradient(var(--pr-gradient-angle, 120deg), var(--pr-pill-a, var(--pr-remaining-a)), var(--pr-pill-b, var(--pr-remaining-b)));
   color: var(--pr-pill-text, var(--pr-remaining-text, #182e3a)); padding: 4px 10px; line-height: 1.5;
 }
-
-.pr-task-card .pr-plain-tags{display:flex;gap:5px;flex-wrap:wrap}
-/* Native Obsidian .tag class is left free for active theme and third-party CSS. */
+.pr-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    flex: 1 1 auto;
+    direction: rtl;
+}
+.pr-input-wrap > input,
+.pr-input-wrap > textarea {
+    width: 100%;
+    direction: rtl;
+    text-align: right;
+    padding-left: 36px !important;
+    padding-right: 10px !important;
+}
+.pr-input-wrap > .pr-avak-mic {
+    position: absolute;
+    left: 5px;
+    right: auto;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    border: none;
+    background: transparent;
+}
+.pr-input-wrap > .pr-avak-mic:hover {
+    background: var(--background-modifier-hover);
+}
+.pr-input-wrap > .pr-avak-mic.is-recording {
+    background: #ef4444;
+    color: #fff;
+}
+.pr-search-field {
+    direction: rtl;
+}
+.pr-search-field input.pr-search {
+    direction: rtl;
+    text-align: right;
+}
+.pr-search-field .pr-avak-mic {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    margin: 0;
+    border: none;
+    background: transparent;
+}

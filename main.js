@@ -117,7 +117,8 @@ class UpdateNotice extends Modal {
             'انتخاب رنگ دلخواه برای نوشتهٔ عنوان کارها از بخش ظاهر تنظیمات.',
             'به‌روزرسانی زندهٔ رنگ در کارت‌ها، سایدبار، داشبورد و نمایش تسک‌ها در حالت ویرایش و مطالعه.',
             'بازگشت به رنگ پیش‌فرض تم Obsidian با یک کلیک.',
-            'دکمهٔ کوچک «تازه‌ها» در بالای تنظیمات برای بازکردن همین صفحه.'
+            'دکمهٔ کوچک «تازه‌ها» در بالای تنظیمات برای بازکردن همین صفحه.',
+            'پشتیبانی از تایپ صوتی آفلاین با افزونهٔ Avak در کادر جست‌وجو، فیلترها و پنجرهٔ افزودن و ویرایش کار.'
         ]) E(list, 'li', '', text);
         E(body, 'p', 'pr-update-footnote', 'اگر رنگ سفارشی انتخاب نکنید، افزونه از رنگ متن تم فعال Obsidian استفاده می‌کند.');
         const footer = E(root, 'div', 'pr-modal-footer');
@@ -680,8 +681,26 @@ function B(parent, label, glyph, cls, fn) { const b = E(parent, 'button', cls); 
     I(b, glyph); if (label)
     E(b, 'span', '', label); if (fn)
     b.addEventListener('click', fn); return b; }
-module.exports = { E, I, B };
-
+function attachAvak(inputEl, options = {}) {
+    const avak = window.AvakAPI;
+    if (!avak || typeof avak.attachToInput !== 'function' || !inputEl) return null;
+    let container = options.buttonContainer;
+    if (!container && inputEl.parentElement) {
+        const wrap = (inputEl.ownerDocument || document).createElement('div');
+        wrap.className = 'pr-input-wrap';
+        inputEl.parentElement.insertBefore(wrap, inputEl);
+        wrap.appendChild(inputEl);
+        container = wrap;
+    }
+    return avak.attachToInput(inputEl, {
+        uiLanguage: 'fa',
+        mode: options.mode || 'append',
+        buttonClass: 'pr-avak-mic',
+        ...options,
+        buttonContainer: container
+    });
+}
+module.exports = { E, I, B, attachAvak };
 },
 "src/core/daily-notes.js": function(module, exports, require) {
 // Resolve the selected day's note without consulting the active editor.
@@ -903,7 +922,7 @@ module.exports = { refreshEffect, editorExtension };
 },
 "src/ui/task-modal.js": function(module, exports, require) {
 const { Modal, Notice } = require('obsidian');
-const { E, I, B } = require("src/shared/dom.js");
+const { E, I, B, attachAvak } = require("src/shared/dom.js");
 const { fromISO, iso, dateFa, clockFa } = require("src/core/dates.js");
 const { updateTaskPreservingText } = require("src/core/tasks.js");
 const { Calendar } = require("src/ui/calendar.js");
@@ -959,6 +978,11 @@ class TaskModal extends Modal {
         this.placeInput = field(inner, 'مکان', this.item?.place, 'مثلاً مدرسه');
         this.tagsInput = field(inner, 'هشتگ‌ها', this.item?.tags.join(' '), '#مهم #مدرسه');
         this.tagsInput.spellcheck = false;
+        this.avakCleanups = [];
+        for (const inp of [this.titleInput, this.placeInput, this.tagsInput]) {
+            const ctrl = attachAvak(inp);
+            if (ctrl) this.avakCleanups.push(() => ctrl.destroy());
+        }
         E(inner, 'small', 'pr-field-hint', 'هشتگ‌ها را با فاصله یا ویرگول جدا کنید.');
         const tabs = E(this.body, 'div', 'pr-modal-tabs');
         tabs.setAttribute('role', 'tablist');
@@ -1043,6 +1067,8 @@ class TaskModal extends Modal {
     }
     onClose() {
         this.stopWatching?.();
+        this.avakCleanups?.forEach(fn => { try { fn(); } catch {} });
+        this.avakCleanups = [];
         this.timePicker?.destroy();
         this.timePicker = null;
     }
@@ -1972,7 +1998,7 @@ function dayPicker(parent, p, day, onChange, compact = false) {
 }
 
 function searchField(parent, value, onInput) {
-    const wrap = E(parent, 'label', 'pr-search-field');
+    const wrap = E(parent, 'div', 'pr-search-field');
     I(wrap, 'search');
     const input = E(wrap, 'input', 'pr-search');
     input.type = 'search';
@@ -1980,6 +2006,7 @@ function searchField(parent, value, onInput) {
     input.setAttribute('aria-label', 'جست‌وجوی یادآوری‌ها');
     input.value = value;
     input.addEventListener('input', () => onInput(input.value));
+    attachAvak(input, { buttonContainer: wrap, mode: 'replace' });
     return input;
 }
 function matchesQuery(item, query) {
@@ -1992,7 +2019,7 @@ module.exports = { panelHeader, stats, dayPicker, searchField, matchesQuery };
 "src/views/dashboard.js": function(module, exports, require) {
 const { ItemView, Notice } = require('obsidian');
 const { DASH } = require("src/core/constants.js");
-const { E, B } = require("src/shared/dom.js");
+const { E, B, attachAvak } = require("src/shared/dom.js");
 const { fa, dateKey, dateFa } = require("src/core/dates.js");
 const { empty, taskCard } = require("src/ui/task-card.js");
 const { panelHeader, stats, dayPicker, searchField, matchesQuery } = require("src/ui/view-parts.js");
@@ -2058,6 +2085,7 @@ class Dashboard extends ItemView {
         const input = E(form, 'input', 'pr-input');
         input.placeholder = 'یک فیلتر برای دفعات بعد ذخیره کنید…';
         input.setAttribute('aria-label', 'هشتگ یا مکان فیلتر');
+        attachAvak(input, { buttonContainer: form });
         const add = async () => {
             const value = type.value === 'tag' ? input.value.trim().replace(/^#/, '') : input.value.trim();
             if (!value) return;
@@ -2171,7 +2199,8 @@ class SettingsTab extends PluginSettingTab {
             'افزودن انتخابگر رنگ متن با امکان انتخاب هر رنگ دلخواه.',
             'اعمال زندهٔ رنگ انتخاب‌شده روی عنوان کارها در بخش‌های مختلف افزونه.',
             'امکان بازگشت به رنگ پیش‌فرض تم Obsidian.',
-            'افزودن دکمهٔ کوچک «تازه‌ها» در بالای تنظیمات برای دسترسی سریع به این صفحه.'
+            'افزودن دکمهٔ کوچک «تازه‌ها» در بالای تنظیمات برای دسترسی سریع به این صفحه.',
+            'پشتیبانی از تایپ صوتی آفلاین با افزونهٔ Avak در کادر جست‌وجو، فیلترها و پنجرهٔ افزودن و ویرایش کار.'
         ]) E(list, 'li', '', text);
         E(card, 'p', 'pr-update-footnote', 'رنگ پیش‌فرض با رنگ متن تم Obsidian هماهنگ می‌ماند؛ بنابراین با تغییر تم روشن و تاریک، خوانایی حفظ می‌شود.');
         new Setting(section).setName('نمایش دوبارهٔ پیام به‌روزرسانی').setDesc('پیام معرفی نسخه را دوباره باز کنید.')
@@ -2637,3 +2666,5 @@ function __prRequire(id) {
   return record.exports;
 }
 module.exports = __prRequire("src/main.js");
+
+/* nosourcemap */
