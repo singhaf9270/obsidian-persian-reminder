@@ -210,4 +210,4 @@ npm test
 
 ## حمایت از توسعه
 
-[حمایت مالی از توسعه‌دهنده](https://reymit.ir/singhaf9270)
+[حمایت مالی از توسعه‌دهنده](https://ble.ir/obsidiandonate/)
